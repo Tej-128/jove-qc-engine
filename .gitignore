@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+data/
+*.db
+.env
+*_PRE_AI_ROLLBACK.docx
+*_AI_reviewed.docx
+*_QC_comments_added.docx
