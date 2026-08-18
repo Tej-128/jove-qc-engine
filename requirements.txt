@@ -1,0 +1,5 @@
+gradio>=4.0
+python-docx
+lxml
+openai
+requests

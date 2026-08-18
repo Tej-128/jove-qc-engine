@@ -1,0 +1,249 @@
+{
+  "_meta": {
+    "version": 1,
+    "description": "JoVE QC Engine rule library. CORE rules are immutable. PROPOSED/EXPERIMENTAL rules are system-discovered and human-approved.",
+    "tiers": ["PROPOSED", "EXPERIMENTAL", "ACTIVE", "TRUSTED", "AUTO-FIX"],
+    "confidence_thresholds": {
+      "EXPERIMENTAL_to_ACTIVE": 0.80,
+      "ACTIVE_to_TRUSTED": 0.95,
+      "TRUSTED_to_AUTO_FIX": 0.98
+    },
+    "sample_thresholds": {
+      "EXPERIMENTAL_to_ACTIVE": 50,
+      "ACTIVE_to_TRUSTED": 200,
+      "TRUSTED_to_AUTO_FIX": 500
+    }
+  },
+
+  "rules": {
+
+    "S1.1": {
+      "name": "Title length",
+      "engine": "structural",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Title must not exceed 150 characters",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null,
+      "notes": "Core rule — always FAIL regardless of confidence score"
+    },
+
+    "S1.2": {
+      "name": "Title abbreviations",
+      "engine": "structural",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Title should not contain undefined abbreviations",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null,
+      "notes": "ABBR_WHITELIST enhancement pending — Claude to classify novel abbreviations"
+    },
+
+    "S1.3": {
+      "name": "Summary word count",
+      "engine": "structural",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Summary: 10-word minimum, 50-word maximum",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "S1.4": {
+      "name": "Abstract word count",
+      "engine": "structural",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Abstract: 150-word minimum, 300-word maximum",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "S1.5": {
+      "name": "Section order",
+      "engine": "structural",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Sections must appear in canonical JoVE order for the article type",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "S1.6": {
+      "name": "Author affiliations",
+      "engine": "structural",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "All authors must have affiliations and institutional email addresses",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null,
+      "notes": "FREE_EMAIL_DOMAINS list enhancement pending — Claude to classify unknown domains"
+    },
+
+    "S1.7": {
+      "name": "Ethics statement",
+      "engine": "structural",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Ethics statement required for studies involving human/vertebrate subjects",
+      "applicable_types": ["Methods Article", "Original Research Article", "Case Report"],
+      "confidence": null,
+      "notes": "ETHICS_PATTERN keyword-only — Claude semantic completeness check pending"
+    },
+
+    "U2.1": {
+      "name": "Unit spacing",
+      "engine": "unit",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Space required between number and unit: '10 mL' not '10mL'",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "U2.2": {
+      "name": "Unit case",
+      "engine": "unit",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Units must use correct SI capitalisation",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "U2.5": {
+      "name": "Temperature format",
+      "engine": "unit",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Temperature: '37 °C' with space before degree symbol",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "U2.11": {
+      "name": "En-dash ranges",
+      "engine": "unit",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Numeric ranges must use en-dash: '4–12' not '4-12' or '4 to 12'",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "U2.17": {
+      "name": "Centrifugation speed",
+      "engine": "unit",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Centrifugation speeds must be in x g (RCF), not rpm",
+      "applicable_types": ["Methods Article", "Original Research Article", "Case Report"],
+      "confidence": null
+    },
+
+    "S3.1": {
+      "name": "Double spaces",
+      "engine": "text_hygiene",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "No double spaces in body text",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "S3.2": {
+      "name": "Space before punctuation",
+      "engine": "text_hygiene",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "No space before comma, period, colon, semicolon",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "S3.6": {
+      "name": "Commercial language",
+      "engine": "text_hygiene",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Commercial terms (™ ® brand names) must go to Table of Materials",
+      "applicable_types": ["Methods Article", "Original Research Article", "Case Report"],
+      "confidence": null,
+      "notes": "Commercial terms list enhancement pending — Claude to flag unknown commercial language"
+    },
+
+    "C4.1": {
+      "name": "Citation spacing",
+      "engine": "citation",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Superscript citations must directly follow the preceding word with no space",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "C4.2": {
+      "name": "Citation in abstract",
+      "engine": "citation",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "No in-text citations allowed in abstract section",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "C4.3": {
+      "name": "Citation range format",
+      "engine": "citation",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Citation ranges must use en-dash: '¹⁻³' not '¹⁻³'",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null
+    },
+
+    "REFERENCE_RULE": {
+      "name": "Vancouver reference format",
+      "engine": "reference",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "References must follow strict Vancouver/ICMJE-NLM pattern",
+      "applicable_types": ["Methods Article", "Original Research Article", "Review Article", "Case Report"],
+      "confidence": null,
+      "notes": "Author block detection (_AUTHOR_TOKEN_RE) fails on East Asian names — LLM fallback pending. High false-positive rate for Nature-style references — monitor confidence."
+    },
+
+    "P7.1": {
+      "name": "Protocol step numbering",
+      "engine": "protocol",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Protocol steps must be numerically ordered (1., 1.1, 1.1.1). No bullets/dashes.",
+      "applicable_types": ["Methods Article", "Original Research Article", "Case Report"],
+      "confidence": null,
+      "notes": "ALWAYS runs when PROTOCOL section is detected — absence of numbering IS the violation"
+    },
+
+    "P7.2": {
+      "name": "Protocol step spacing",
+      "engine": "protocol",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Exactly one blank line between consecutive protocol steps",
+      "applicable_types": ["Methods Article", "Original Research Article", "Case Report"],
+      "confidence": null
+    },
+
+    "P7.3": {
+      "name": "Protocol numbering consistency",
+      "engine": "protocol",
+      "tier": "TRUSTED",
+      "is_core": true,
+      "description": "Step numbers must be sequential with no gaps",
+      "applicable_types": ["Methods Article", "Original Research Article", "Case Report"],
+      "confidence": null
+    }
+  },
+
+  "proposed_rules": []
+}

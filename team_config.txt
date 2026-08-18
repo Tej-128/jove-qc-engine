@@ -1,0 +1,22 @@
+# ============================================================
+# JoVE QC Engine — Team Configuration
+# Admin fills this ONCE. Share the whole jove_qc_engine
+# folder with the team. They just double-click setup.bat.
+# ============================================================
+
+# Your Anthropic API key (get from https://console.anthropic.com/settings/keys)
+ANTHROPIC_API_KEY=sk-ant-REPLACE-WITH-YOUR-KEY
+
+# Shared database path — everyone on the team must point to the SAME location.
+# Use a shared network drive, OneDrive folder, or SharePoint path that
+# every editor has access to.
+#
+# Examples:
+#   Network drive  : \\SERVERNAME\JoVE_QC\qc_telemetry.db
+#   OneDrive       : C:\Users\%USERNAME%\OneDrive\JoVE_QC\qc_telemetry.db
+#   SharePoint sync: C:\Users\%USERNAME%\JoVE SharePoint\QC\qc_telemetry.db
+#
+QC_TELEMETRY_DB=\\SERVERNAME\JoVE_QC\qc_telemetry.db
+
+# Claude model to use (leave as-is unless you want to change)
+QC_LLM_MODEL=claude-sonnet-4-6

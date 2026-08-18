@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JoVE QC Engine — Agentic System Architecture</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f2f5; color: #1a1a2e; line-height: 1.5; }
+
+  /* NAV */
+  nav { background: #0d1117; color: #e6edf3; padding: 16px 32px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+  nav .logo { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.5px; }
+  nav .logo span { color: #58a6ff; }
+  nav .badge { background: #238636; color: #fff; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
+  nav .date { margin-left: auto; font-size: 0.8rem; color: #8b949e; }
+
+  /* LAYOUT */
+  .page { max-width: 1200px; margin: 0 auto; padding: 32px 20px 64px; }
+  .section { margin-bottom: 48px; }
+  .section-header { background: #0d1117; color: #e6edf3; padding: 12px 20px; border-radius: 8px 8px 0 0; display: flex; align-items: center; gap: 12px; }
+  .section-header .num { background: #58a6ff; color: #0d1117; font-weight: 800; font-size: 0.8rem; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .section-header h2 { font-size: 1rem; font-weight: 600; letter-spacing: 0.3px; }
+  .section-header .sub { color: #8b949e; font-size: 0.8rem; margin-left: 4px; }
+  .section-body { background: #fff; border: 1px solid #d0d7de; border-top: none; border-radius: 0 0 8px 8px; padding: 24px; }
+
+  /* COLOR LEGEND */
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; padding: 12px 16px; background: #f6f8fa; border-radius: 6px; border: 1px solid #d0d7de; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 500; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+  .c-blue { background: #0969da; }
+  .c-green { background: #1a7f37; }
+  .c-orange { background: #bc4c00; }
+  .c-purple { background: #8250df; }
+  .c-gray { background: #57606a; }
+
+  /* SECTION 1 — ARTICLE TYPES */
+  .article-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .article-card { border-radius: 8px; overflow: hidden; border: 1px solid #d0d7de; }
+  .article-card .card-head { padding: 12px 16px; font-weight: 700; font-size: 0.85rem; color: #fff; }
+  .article-card .card-body { padding: 12px 16px; background: #f6f8fa; }
+  .article-card .section-tag { display: inline-block; background: #fff; border: 1px solid #d0d7de; border-radius: 4px; font-size: 0.7rem; padding: 2px 8px; margin: 3px 2px; font-family: monospace; }
+  .article-card .section-tag.required { border-color: currentColor; font-weight: 600; }
+  .article-card .tag-label { font-size: 0.7rem; color: #57606a; margin: 8px 0 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .at-case .card-head { background: #0969da; }
+  .at-methods .card-head { background: #1a7f37; }
+  .at-research .card-head { background: #9a6700; }
+  .at-review .card-head { background: #8250df; }
+  .at-case .section-tag.required { color: #0969da; }
+  .at-methods .section-tag.required { color: #1a7f37; }
+  .at-research .section-tag.required { color: #9a6700; }
+  .at-review .section-tag.required { color: #8250df; }
+
+  /* SECTION 2 — WORKFLOW */
+  .workflow { display: flex; flex-direction: column; gap: 0; }
+  .wf-row { display: flex; align-items: stretch; gap: 0; }
+  .wf-node { flex: 1; min-width: 0; }
+  .wf-box { border-radius: 8px; padding: 12px 14px; margin: 4px; font-size: 0.78rem; height: 100%; }
+  .wf-arrow { display: flex; align-items: center; justify-content: center; padding: 0 2px; color: #57606a; font-size: 1.2rem; flex-shrink: 0; }
+  .wf-arrow.down { transform: rotate(90deg); }
+  .wf-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 4px; }
+  .wf-title { font-weight: 700; font-size: 0.85rem; margin-bottom: 4px; }
+  .wf-detail { font-size: 0.72rem; color: #57606a; }
+  .wf-author { background: #dff7e3; border: 1px solid #97d8a4; }
+  .wf-qc { background: #dbeafe; border: 1px solid #93c5fd; }
+  .wf-output { background: #ede9fe; border: 1px solid #c4b5fd; }
+  .wf-peer { background: #fff7ed; border: 1px solid #fed7aa; }
+  .wf-revision { background: #fef9c3; border: 1px solid #fde047; }
+  .wf-final { background: #f0fdf4; border: 1px solid #86efac; }
+  .wf-learn { background: #fdf4ff; border: 1px solid #d8b4fe; }
+  .outputs-row { display: flex; gap: 8px; margin-top: 8px; }
+  .output-badge { font-size: 0.68rem; background: #fff; border: 1px solid #c4b5fd; border-radius: 4px; padding: 2px 8px; color: #6d28d9; font-family: monospace; }
+  .parallel-note { font-size: 0.68rem; color: #c2410c; font-style: italic; margin-top: 4px; }
+
+  .wf-main { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; align-items: start; }
+  .wf-connector { display: flex; align-items: center; justify-content: center; color: #57606a; font-size: 1.4rem; padding-top: 28px; }
+
+  /* SECTION 3 — ARCHITECTURE */
+  .arch { display: flex; flex-direction: column; gap: 12px; }
+  .arch-layer { border-radius: 8px; overflow: hidden; }
+  .arch-layer-head { padding: 10px 16px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+  .arch-layer-head .pill { font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+  .arch-layer-body { padding: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .arch-component { border-radius: 6px; padding: 8px 12px; font-size: 0.75rem; display: flex; flex-direction: column; gap: 3px; min-width: 120px; }
+  .arch-component .comp-name { font-weight: 700; font-family: monospace; font-size: 0.8rem; }
+  .arch-component .comp-desc { font-size: 0.68rem; color: #57606a; }
+  .arch-arrow-v { text-align: center; color: #57606a; font-size: 1.5rem; line-height: 1; }
+
+  /* top layer */
+  .layer-top .arch-layer-head { background: #1c2128; color: #e6edf3; }
+  .layer-top .pill { background: #57606a; color: #fff; }
+  .layer-top .arch-layer-body { background: #f0f6ff; }
+  .layer-top .arch-component { background: #dbeafe; border: 1px solid #93c5fd; }
+
+  /* middle layer */
+  .layer-mid .arch-layer-head { background: #0969da; color: #fff; }
+  .layer-mid .pill { background: #fff; color: #0969da; }
+  .layer-mid .arch-layer-body { background: #f0f6ff; border: 1px solid #93c5fd; }
+  .comp-blue { background: #dbeafe; border: 1px solid #93c5fd; }
+  .comp-green { background: #dcfce7; border: 1px solid #86efac; }
+  .comp-orange { background: #fff7ed; border: 1px solid #fed7aa; }
+  .comp-purple { background: #ede9fe; border: 1px solid #c4b5fd; }
+  .comp-gray { background: #f6f8fa; border: 1px solid #d0d7de; }
+
+  /* bottom layer */
+  .layer-bot .arch-layer-head { background: #bc4c00; color: #fff; }
+  .layer-bot .pill { background: #fff; color: #bc4c00; }
+  .layer-bot .arch-layer-body { background: #fff7ed; border: 1px solid #fed7aa; }
+
+  .engines-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .engine-tag { background: #0969da; color: #fff; font-size: 0.68rem; font-family: monospace; padding: 3px 10px; border-radius: 4px; font-weight: 600; }
+  .engine-block { background: #dbeafe; border: 1px solid #93c5fd; border-radius: 8px; padding: 10px 14px; flex: 1; min-width: 200px; }
+  .engine-block .block-title { font-size: 0.72rem; font-weight: 700; color: #0969da; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .divider-v { width: 2px; background: #d0d7de; margin: 0 8px; align-self: stretch; }
+
+  /* SECTION 4 — DEPLOYMENT */
+  .deploy { display: grid; grid-template-columns: 1fr 80px 1fr; gap: 0; align-items: center; }
+  .deploy-box { border-radius: 8px; overflow: hidden; }
+  .deploy-head { padding: 12px 16px; font-weight: 700; font-size: 0.85rem; color: #fff; }
+  .deploy-body { padding: 16px; font-size: 0.75rem; }
+  .deploy-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+  .deploy-item:last-child { border-bottom: none; }
+  .deploy-icon { font-size: 1rem; flex-shrink: 0; }
+  .deploy-text .dt { font-weight: 600; font-size: 0.78rem; }
+  .deploy-text .dd { font-size: 0.68rem; color: #57606a; }
+  .local-head { background: #0969da; }
+  .local-body { background: #f0f6ff; border: 1px solid #93c5fd; }
+  .central-head { background: #bc4c00; }
+  .central-body { background: #fff7ed; border: 1px solid #fed7aa; }
+  .sync-col { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 8px; }
+  .sync-arrow { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.65rem; color: #57606a; font-weight: 600; text-align: center; }
+  .sync-line { width: 2px; height: 30px; position: relative; }
+  .sync-line.to-right { background: linear-gradient(to right, #0969da, #bc4c00); width: 100%; height: 2px; }
+  .sync-line.to-left { background: linear-gradient(to left, #0969da, #bc4c00); width: 100%; height: 2px; }
+  .arrow-right::after { content: '→'; }
+  .arrow-left::after { content: '←'; }
+  .privacy-note { background: #fff8c5; border: 1px solid #f7c948; border-radius: 6px; padding: 8px 12px; font-size: 0.72rem; margin-top: 12px; }
+  .privacy-note strong { color: #9a6700; }
+
+  /* SECTION 5 — LADDER */
+  .ladder { display: flex; flex-direction: column; gap: 0; max-width: 700px; margin: 0 auto; }
+  .rung { display: flex; align-items: stretch; margin-bottom: 4px; border-radius: 8px; overflow: hidden; border: 1px solid #d0d7de; }
+  .rung-tier { width: 130px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; color: #fff; padding: 14px; letter-spacing: 0.5px; }
+  .rung-content { flex: 1; padding: 12px 16px; background: #f6f8fa; }
+  .rung-content .rung-req { font-size: 0.72rem; color: #57606a; margin-bottom: 4px; font-family: monospace; }
+  .rung-content .rung-effect { font-weight: 600; font-size: 0.8rem; }
+  .rung-content .rung-note { font-size: 0.7rem; color: #57606a; font-style: italic; margin-top: 2px; }
+  .t-proposed { background: #57606a; }
+  .t-exp { background: #9a6700; }
+  .t-active { background: #0969da; }
+  .t-trusted { background: #1a7f37; }
+  .t-autofix { background: #8250df; }
+  .rung-arrow { text-align: center; color: #57606a; font-size: 1.2rem; }
+
+  /* SECTION 6 — GANTT */
+  .gantt { overflow-x: auto; }
+  .gantt-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .gantt-table th { background: #0d1117; color: #e6edf3; padding: 8px 12px; text-align: left; font-weight: 600; font-size: 0.72rem; }
+  .gantt-table td { padding: 8px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+  .gantt-table tr:hover td { background: #f6f8fa; }
+  .gantt-bar { border-radius: 4px; height: 20px; display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
+  .step-num { background: #0d1117; color: #e6edf3; font-weight: 800; font-size: 0.7rem; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .week-label { background: #f6f8fa; font-weight: 700; font-size: 0.72rem; color: #57606a; text-transform: uppercase; letter-spacing: 0.5px; }
+  .day-grid { display: flex; gap: 2px; }
+  .day-cell { flex: 1; height: 20px; border-radius: 2px; }
+  .day-active-green { background: #1a7f37; }
+  .day-active-blue { background: #0969da; }
+  .day-active-orange { background: #bc4c00; }
+  .day-active-purple { background: #8250df; }
+  .day-empty { background: #f0f0f0; }
+  .file-name { font-family: monospace; font-weight: 700; font-size: 0.78rem; }
+  .file-desc { font-size: 0.68rem; color: #57606a; }
+
+  /* FOOTER */
+  footer { text-align: center; padding: 24px; color: #57606a; font-size: 0.75rem; border-top: 1px solid #d0d7de; margin-top: 32px; background: #fff; }
+
+  @media (max-width: 768px) {
+    .wf-main { grid-template-columns: 1fr; }
+    .wf-connector { transform: rotate(90deg); }
+    .deploy { grid-template-columns: 1fr; }
+    .sync-col { flex-direction: row; }
+    .article-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">JoVE <span>QC Engine</span></div>
+  <div class="badge">AGENTIC UPGRADE</div>
+  <div class="date">Architecture Brief · March 27, 2026</div>
+</nav>
+
+<div class="page">
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot c-blue"></div> Existing / Unchanged</div>
+    <div class="legend-item"><div class="legend-dot c-green"></div> New — Agent Layer</div>
+    <div class="legend-item"><div class="legend-dot c-orange"></div> New — Learning Infrastructure</div>
+    <div class="legend-item"><div class="legend-dot c-purple"></div> Claude API Integration</div>
+    <div class="legend-item"><div class="legend-dot c-gray"></div> Infrastructure / Data</div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="num">1</div>
+      <h2>Article Types &amp; Section Structure <span class="sub">— 4 types, each with a distinct canonical layout</span></h2>
+    </div>
+    <div class="section-body">
+      <div class="article-grid">
+
+        <div class="article-card at-case">
+          <div class="card-head">📋 Case Report</div>
+          <div class="card-body">
+            <div class="tag-label">Required Sections</div>
+            <span class="section-tag required">TITLE</span>
+            <span class="section-tag required">AUTHORS &amp; AFFILIATIONS</span>
+            <span class="section-tag required">SUMMARY</span>
+            <span class="section-tag required">ABSTRACT</span>
+            <span class="section-tag required">INTRODUCTION</span>
+            <span class="section-tag">Case Presentation</span>
+            <span class="section-tag">Diagnosis &amp; Plan</span>
+            <span class="section-tag required">PROTOCOL</span>
+            <span class="section-tag required">RESULTS</span>
+            <span class="section-tag required">FIGURE &amp; TABLE LEGENDS</span>
+            <span class="section-tag required">DISCUSSION</span>
+            <span class="section-tag required">ACKNOWLEDGMENTS</span>
+            <span class="section-tag required">DISCLOSURES</span>
+            <span class="section-tag required">REFERENCES ≥10</span>
+            <div class="tag-label" style="margin-top:10px">Protocol Format</div>
+            <span class="section-tag" style="background:#dbeafe;border-color:#93c5fd">Numbered steps: 1.1, 1.2, 2.1…</span>
+          </div>
+        </div>
+
+        <div class="article-card at-methods">
+          <div class="card-head">🔬 Methods Article</div>
+          <div class="card-body">
+            <div class="tag-label">Required Sections</div>
+            <span class="section-tag required">TITLE</span>
+            <span class="section-tag required">AUTHORS &amp; AFFILIATIONS</span>
+            <span class="section-tag required">SUMMARY</span>
+            <span class="section-tag required">ABSTRACT</span>
+            <span class="section-tag required">INTRODUCTION</span>
+            <span class="section-tag required">PROTOCOL</span>
+            <span class="section-tag required">RESULTS</span>
+            <span class="section-tag required">FIGURE &amp; TABLE LEGENDS</span>
+            <span class="section-tag required">DISCUSSION</span>
+            <span class="section-tag required">ACKNOWLEDGMENTS</span>
+            <span class="section-tag required">DISCLOSURES</span>
+            <span class="section-tag required">REFERENCES ≥10</span>
+            <div class="tag-label" style="margin-top:10px">Protocol Format</div>
+            <span class="section-tag" style="background:#dcfce7;border-color:#86efac">Decimal: 1. → 1.1 → 1.1.1</span>
+            <span class="section-tag" style="background:#dcfce7;border-color:#86efac">NOTE: / CAUTION: labels</span>
+            <span class="section-tag" style="background:#dcfce7;border-color:#86efac">Imperative tense</span>
+          </div>
+        </div>
+
+        <div class="article-card at-research">
+          <div class="card-head">📊 Original Research</div>
+          <div class="card-body">
+            <div class="tag-label">Required Sections</div>
+            <span class="section-tag required">TITLE</span>
+            <span class="section-tag required">AUTHORS &amp; AFFILIATIONS</span>
+            <span class="section-tag required">SUMMARY</span>
+            <span class="section-tag required">ABSTRACT</span>
+            <span class="section-tag required">INTRODUCTION</span>
+            <span class="section-tag required">PROTOCOL</span>
+            <span class="section-tag required">RESULTS</span>
+            <span class="section-tag">Data Availability</span>
+            <span class="section-tag required">FIGURE &amp; TABLE LEGENDS</span>
+            <span class="section-tag required">DISCUSSION</span>
+            <span class="section-tag required">ACKNOWLEDGMENTS</span>
+            <span class="section-tag required">DISCLOSURES</span>
+            <span class="section-tag required">REFERENCES ≥10</span>
+            <div class="tag-label" style="margin-top:10px">Special Notes</div>
+            <span class="section-tag" style="background:#fff7ed;border-color:#fed7aa">Paragraph-form Protocol</span>
+            <span class="section-tag" style="background:#fff7ed;border-color:#fed7aa">Numbered subsections (1.1)</span>
+            <span class="section-tag" style="background:#fff7ed;border-color:#fed7aa">Mixed case headings</span>
+          </div>
+        </div>
+
+        <div class="article-card at-review">
+          <div class="card-head">📚 Review Article</div>
+          <div class="card-body">
+            <div class="tag-label">Required Sections</div>
+            <span class="section-tag required">TITLE</span>
+            <span class="section-tag required">AUTHORS &amp; AFFILIATIONS</span>
+            <span class="section-tag required">SUMMARY</span>
+            <span class="section-tag required">ABSTRACT</span>
+            <span class="section-tag required">INTRODUCTION</span>
+            <span class="section-tag required">REVIEW &amp; PERSPECTIVES</span>
+            <span class="section-tag required">CONCLUSIONS</span>
+            <span class="section-tag required">FIGURES &amp; TABLES</span>
+            <span class="section-tag required">FIGURE &amp; TABLE LEGENDS</span>
+            <span class="section-tag required">ACKNOWLEDGMENTS</span>
+            <span class="section-tag required">DISCLOSURES</span>
+            <span class="section-tag required">REFERENCES ≥10</span>
+            <div class="tag-label" style="margin-top:10px">Special Notes</div>
+            <span class="section-tag" style="background:#ede9fe;border-color:#c4b5fd">No PROTOCOL section</span>
+            <span class="section-tag" style="background:#ede9fe;border-color:#c4b5fd">1000–3500 words R&amp;P</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="num">2</div>
+      <h2>End-to-End Editorial Workflow <span class="sub">— where QC fits, where learning happens</span></h2>
+    </div>
+    <div class="section-body">
+      <div class="wf-main">
+
+        <div class="wf-node">
+          <div class="wf-box wf-author">
+            <div class="wf-label" style="color:#166534">A</div>
+            <div class="wf-title">Author Submits</div>
+            <div class="wf-detail">Manuscript .docx uploaded to Editorial Manager</div>
+          </div>
+        </div>
+
+        <div class="wf-connector">→</div>
+
+        <div class="wf-node">
+          <div class="wf-box wf-qc">
+            <div class="wf-label" style="color:#1e3a8a">B</div>
+            <div class="wf-title">Pre-QC Run</div>
+            <div class="wf-detail">Editor runs QC engine. <strong>Telemetry logged.</strong></div>
+            <div class="outputs-row">
+              <div class="output-badge">QC_comments.docx</div>
+              <div class="output-badge">AuthorSummary.docx</div>
+            </div>
+            <div class="parallel-note">↕ Peer Review runs in parallel</div>
+          </div>
+        </div>
+
+        <div class="wf-connector">→</div>
+
+        <div class="wf-node">
+          <div class="wf-box wf-peer">
+            <div class="wf-label" style="color:#9a3412">C + D</div>
+            <div class="wf-title">Peer Review + Author Round</div>
+            <div class="wf-detail">Author receives <em>both</em> Peer Review comments and Pre-QC output. Not all issues fixed.</div>
+          </div>
+        </div>
+
+        <div class="wf-connector">→</div>
+
+        <div class="wf-node">
+          <div class="wf-box wf-revision">
+            <div class="wf-label" style="color:#713f12">E</div>
+            <div class="wf-title">Revision Rounds</div>
+            <div class="wf-detail">Multiple rounds possible. Intermediate versions are <strong>noisy</strong> — not used for learning.</div>
+          </div>
+        </div>
+
+        <div class="wf-connector">→</div>
+
+        <div class="wf-node">
+          <div class="wf-box wf-final">
+            <div class="wf-label" style="color:#14532d">F + G</div>
+            <div class="wf-title">Final QC → Approved</div>
+            <div class="wf-detail">Final doc approved. <code>compare_final.py</code> runs. Pre-QC flags vs. final doc → <strong>learning signal.</strong></div>
+          </div>
+        </div>
+
+      </div>
+      <div style="margin-top:16px;padding:12px 16px;background:#f6f8fa;border-radius:6px;border:1px solid #d0d7de;font-size:0.75rem;">
+        <strong>⚠ Key Rule:</strong> Only the <strong>final approved document</strong> is the ground truth for learning. Intermediate author versions are noisy and unused.
+        <code style="background:#fff;border:1px solid #d0d7de;border-radius:4px;padding:1px 6px;margin-left:8px;font-size:0.72rem;">compare_final.py --article-id XXXX --final-doc final.docx</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="num">3</div>
+      <h2>System Architecture — Agentic Layer <span class="sub">— layered on top, nothing broken below</span></h2>
+    </div>
+    <div class="section-body">
+
+      <div class="arch">
+
+        <!-- TOP -->
+        <div class="arch-layer layer-top">
+          <div class="arch-layer-head">
+            <span>EDITOR INTERFACE</span>
+            <span class="pill">UNCHANGED</span>
+          </div>
+          <div class="arch-layer-body">
+            <div class="arch-component comp-blue">
+              <div class="comp-name">📄 Input</div>
+              <div class="comp-desc">manuscript.docx</div>
+            </div>
+            <div style="color:#57606a;font-size:1.2rem;padding:0 4px;">→</div>
+            <div class="arch-component comp-blue">
+              <div class="comp-name">🖥 run_master_engine.py</div>
+              <div class="comp-desc">Entry point — unchanged command</div>
+            </div>
+            <div style="color:#57606a;font-size:1.2rem;padding:0 4px;">→</div>
+            <div class="arch-component comp-blue">
+              <div class="comp-name">📝 QC_comments.docx</div>
+              <div class="comp-desc">Annotated manuscript output</div>
+            </div>
+            <div class="arch-component comp-blue">
+              <div class="comp-name">📊 AuthorSummary.docx</div>
+              <div class="comp-desc">summary_creator.py output</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-arrow-v">↕</div>
+
+        <!-- MIDDLE -->
+        <div class="arch-layer layer-mid">
+          <div class="arch-layer-head">
+            <span>AGENT LOOP</span>
+            <span class="pill">NEW</span>
+          </div>
+          <div class="arch-layer-body" style="flex-direction:column;gap:12px;">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;">
+              <div class="arch-component comp-green">
+                <div class="comp-name">🔍 doc_profiler.py</div>
+                <div class="comp-desc">Pre-run intelligence<br>Article type, sections detected<br>Protocol presence check</div>
+              </div>
+              <div style="color:#57606a;font-size:1.2rem;padding:8px 4px;">→</div>
+              <div class="arch-component comp-green">
+                <div class="comp-name">🤖 agent_loop.py</div>
+                <div class="comp-desc">Observe → Plan → Act → Reflect<br>Wraps all engines</div>
+              </div>
+              <div style="color:#57606a;font-size:1.2rem;padding:8px 4px;">→</div>
+              <div class="arch-component comp-green">
+                <div class="comp-name">📊 confidence_tracker.py</div>
+                <div class="comp-desc">Gates FAIL vs WARN<br>Per-rule accuracy scores<br>Auto-demotes noisy rules</div>
+              </div>
+              <div style="color:#57606a;font-size:1.2rem;padding:8px 4px;">→</div>
+              <div class="arch-component comp-purple">
+                <div class="comp-name">🧠 llm_advisor.py</div>
+                <div class="comp-desc">Claude API · 3 context tiers<br>Async · non-blocking<br>Enterprise zero-retention</div>
+              </div>
+              <div style="color:#57606a;font-size:1.2rem;padding:8px 4px;">→</div>
+              <div class="arch-component comp-green">
+                <div class="comp-name">💾 agent_state.py</div>
+                <div class="comp-desc">Persisted rule knowledge<br>rule_library.json reader<br>Knowledge version</div>
+              </div>
+            </div>
+
+            <div class="engine-block">
+              <div class="block-title">⚙ 7 Core Engines — TRUSTED Tier — Immutable</div>
+              <div class="engines-grid">
+                <span class="engine-tag">structural_engine</span>
+                <span class="engine-tag">unit_engine</span>
+                <span class="engine-tag">text_hygiene_engine</span>
+                <span class="engine-tag">citation_engine</span>
+                <span class="engine-tag">reference_engine</span>
+                <span class="engine-tag">protocol_engine</span>
+                <span class="engine-tag">editor_engine</span>
+              </div>
+              <div style="font-size:0.68rem;color:#57606a;margin-top:6px;">Cannot be modified, suppressed, or overridden by the learning system. Protocol engine always runs when PROTOCOL section is detected.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-arrow-v">↕</div>
+
+        <!-- BOTTOM -->
+        <div class="arch-layer layer-bot">
+          <div class="arch-layer-head">
+            <span>LEARNING INFRASTRUCTURE</span>
+            <span class="pill">NEW</span>
+          </div>
+          <div class="arch-layer-body">
+            <div class="arch-component comp-orange">
+              <div class="comp-name">📡 telemetry.py</div>
+              <div class="comp-desc">Logs every QCResult<br>Real-time to central DB<br>article_id tracked</div>
+            </div>
+            <div class="arch-component comp-orange">
+              <div class="comp-name">🔁 compare_final.py</div>
+              <div class="comp-desc">Pre-QC vs final approved<br>Paragraph fingerprinting<br>Writes verdicts to DB</div>
+            </div>
+            <div class="arch-component comp-orange">
+              <div class="comp-name">⛏ pattern_miner.py</div>
+              <div class="comp-desc">Finds uncovered errors<br>Clusters similar patterns<br>Feeds rule discovery</div>
+            </div>
+            <div class="arch-component comp-gray">
+              <div class="comp-name">📚 rule_library.json</div>
+              <div class="comp-desc">Dynamic rule store<br>PROPOSED → AUTO-FIX<br>Single source of truth</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="num">4</div>
+      <h2>Deployment Architecture <span class="sub">— local processing, central learning, real-time sync</span></h2>
+    </div>
+    <div class="section-body">
+      <div class="deploy">
+
+        <div class="deploy-box">
+          <div class="deploy-head local-head">💻 Editor Machine (Local — each editor)</div>
+          <div class="deploy-body local-body">
+            <div class="deploy-item">
+              <div class="deploy-icon">📄</div>
+              <div class="deploy-text">
+                <div class="dt">manuscript.docx → QC Engines</div>
+                <div class="dd">All processing runs locally. Manuscript never leaves the machine.</div>
+              </div>
+            </div>
+            <div class="deploy-item">
+              <div class="deploy-icon">📤</div>
+              <div class="deploy-text">
+                <div class="dt">2 Outputs (unchanged)</div>
+                <div class="dd">QC_comments_added.docx + AuthorSummary.docx</div>
+              </div>
+            </div>
+            <div class="deploy-item">
+              <div class="deploy-icon">🗄</div>
+              <div class="deploy-text">
+                <div class="dt">telemetry.db (local buffer)</div>
+                <div class="dd">Queues decisions for real-time sync to central server</div>
+              </div>
+            </div>
+            <div class="deploy-item">
+              <div class="deploy-icon">📶</div>
+              <div class="deploy-text">
+                <div class="dt">Sends: rule_id · status · text snippet/paragraph/section</div>
+                <div class="dd">Context tier selected per use case. Never the full doc.</div>
+              </div>
+            </div>
+            <div class="deploy-item">
+              <div class="deploy-icon">⬇</div>
+              <div class="deploy-text">
+                <div class="dt">Receives: rule_library.json + confidence scores</div>
+                <div class="dd">Updated on every startup. All editors stay in sync instantly.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sync-col">
+          <div class="sync-arrow">
+            <div style="font-size:1.2rem;color:#0969da;">→</div>
+            <div style="color:#0969da;font-size:0.6rem;font-weight:700;">TELEMETRY<br>REAL-TIME</div>
+          </div>
+          <div style="width:2px;height:20px;background:#d0d7de;"></div>
+          <div class="sync-arrow">
+            <div style="font-size:1.2rem;color:#bc4c00;">←</div>
+            <div style="color:#bc4c00;font-size:0.6rem;font-weight:700;">RULES +<br>SCORES</div>
+          </div>
+        </div>
+
+        <div class="deploy-box">
+          <div class="deploy-head central-head">🖥 Central Server (Team Infrastructure)</div>
+          <div class="deploy-body central-body">
+            <div class="deploy-item">
+              <div class="deploy-icon">🗄</div>
+              <div class="deploy-text">
+                <div class="dt">central_telemetry.db</div>
+                <div class="dd">All editors feed one shared database. Collective learning.</div>
+              </div>
+            </div>
+            <div class="deploy-item">
+              <div class="deploy-icon">⛏</div>
+              <div class="deploy-text">
+                <div class="dt">pattern_miner.py (continuous)</div>
+                <div class="dd">Finds uncovered error patterns across all editor runs</div>
+              </div>
+            </div>
+            <div class="deploy-item">
+              <div class="deploy-icon">🧠</div>
+              <div class="deploy-text">
+                <div class="dt">Claude API · Enterprise Tier</div>
+                <div class="dd">Zero data retention. Snippets/paragraphs/sections only. Rule discovery + ambiguity resolution.</div>
+              </div>
+            </div>
+            <div class="deploy-item">
+              <div class="deploy-icon">📚</div>
+              <div class="deploy-text">
+                <div class="dt">rule_library.json (master)</div>
+                <div class="dd">Single source of truth. Human approves before any rule becomes ACTIVE.</div>
+              </div>
+            </div>
+            <div class="deploy-item">
+              <div class="deploy-icon">📊</div>
+              <div class="deploy-text">
+                <div class="dt">compare_final.py results store</div>
+                <div class="dd">Pre-QC vs final doc verdicts. Drives confidence scores.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="privacy-note">
+        <strong>Privacy:</strong> Full manuscript text never leaves the editor's machine. Only rule metadata and short text snippets (Tier 1) or paragraphs (Tier 2) or sections (Tier 3) are transmitted — never the complete document. Claude API calls use Anthropic Enterprise with zero data retention.
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="num">5</div>
+      <h2>Rule Confidence Ladder <span class="sub">— how rules earn the right to act autonomously</span></h2>
+    </div>
+    <div class="section-body">
+      <div class="ladder">
+
+        <div class="rung">
+          <div class="rung-tier t-autofix">AUTO-FIX</div>
+          <div class="rung-content">
+            <div class="rung-req">500+ confirmed correct · 98%+ confidence · human explicitly unlocked</div>
+            <div class="rung-effect" style="color:#8250df;">Tracked changes injected automatically by editor_engine — no user action needed</div>
+          </div>
+        </div>
+        <div class="rung-arrow">↑</div>
+
+        <div class="rung">
+          <div class="rung-tier t-trusted">TRUSTED</div>
+          <div class="rung-content">
+            <div class="rung-req">200+ confirmed correct · 95%+ confidence</div>
+            <div class="rung-effect" style="color:#1a7f37;">Hard FAIL — definitive error flagged. <strong>All existing CORE rules start here.</strong></div>
+            <div class="rung-note">Your 7 engine rules enter at this tier from day one</div>
+          </div>
+        </div>
+        <div class="rung-arrow">↑</div>
+
+        <div class="rung">
+          <div class="rung-tier t-active">ACTIVE</div>
+          <div class="rung-content">
+            <div class="rung-req">50+ confirmed correct · 80%+ confidence</div>
+            <div class="rung-effect" style="color:#0969da;">Hard FAIL — same weight as core engine rules</div>
+          </div>
+        </div>
+        <div class="rung-arrow">↑</div>
+
+        <div class="rung">
+          <div class="rung-tier t-exp">EXPERIMENTAL</div>
+          <div class="rung-content">
+            <div class="rung-req">Human approved · 0–49 confirmed · any confidence</div>
+            <div class="rung-effect" style="color:#9a6700;">WARN only — advisory note, not a hard error. Cannot trigger auto-fix.</div>
+          </div>
+        </div>
+        <div class="rung-arrow">↑</div>
+
+        <div class="rung">
+          <div class="rung-tier t-proposed">PROPOSED</div>
+          <div class="rung-content">
+            <div class="rung-req">Claude suggested · awaiting human review · 0 runs</div>
+            <div class="rung-effect" style="color:#57606a;">Silent — does not fire on documents yet. Shown only in review dashboard.</div>
+            <div class="rung-note">Cannot conflict with or suppress any CORE engine rule</div>
+          </div>
+        </div>
+
+      </div>
+      <div style="margin-top:16px;padding:12px 16px;background:#f6f8fa;border-radius:6px;border:1px solid #d0d7de;font-size:0.75rem;">
+        <strong>Confidence drop:</strong> If a TRUSTED or ACTIVE rule accumulates false-positive verdicts (from compare_final.py) and confidence drops below 70%, it is automatically demoted to WARN until confidence recovers. Rules can move both up and down.
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="num">6</div>
+      <h2>2-Week Build Sprint <span class="sub">— 10 steps, system operational on day 14</span></h2>
+    </div>
+    <div class="section-body">
+      <div class="gantt">
+        <table class="gantt-table">
+          <thead>
+            <tr>
+              <th style="width:28px;">#</th>
+              <th style="width:200px;">File / Module</th>
+              <th>What It Does</th>
+              <th style="width:180px;">Days (Mon→Fri · Mon→Fri)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="4" class="week-label">WEEK 1 — Foundation</td>
+            </tr>
+            <tr>
+              <td><div class="step-num">1</div></td>
+              <td><span class="file-name" style="color:#bc4c00;">telemetry.py</span></td>
+              <td><span class="file-desc">SQLite schema · log_run() · article_id tracking · every QCResult logged</span></td>
+              <td>
+                <div class="day-grid">
+                  <div class="day-cell day-active-orange"></div><div class="day-cell day-active-orange"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><div class="step-num">2</div></td>
+              <td><span class="file-name" style="color:#0969da;">run_master_engine.py</span></td>
+              <td><span class="file-desc">Wire telemetry — 15 lines added · zero behavior change · logging starts immediately</span></td>
+              <td>
+                <div class="day-grid">
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-active-blue"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><div class="step-num">3</div></td>
+              <td><span class="file-name" style="color:#8250df;">llm_advisor.py</span></td>
+              <td><span class="file-desc">Claude API integration · Tier 1/2/3 context selection · async · non-blocking</span></td>
+              <td>
+                <div class="day-grid">
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-active-purple"></div><div class="day-cell day-active-purple"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><div class="step-num">4</div></td>
+              <td><span class="file-name" style="color:#bc4c00;">compare_final.py</span></td>
+              <td><span class="file-desc">Paragraph fingerprint matching · Pre-QC vs final approved · writes verdicts · main learning signal</span></td>
+              <td>
+                <div class="day-grid">
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-active-orange"></div><div class="day-cell day-active-orange"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><div class="step-num">5</div></td>
+              <td><span class="file-name" style="color:#bc4c00;">confidence_tracker.py</span></td>
+              <td><span class="file-desc">Reads verdicts · per-rule accuracy · auto-demotes low-confidence rules to WARN</span></td>
+              <td>
+                <div class="day-grid">
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-active-orange"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="4" class="week-label">WEEK 2 — Agent Loop</td>
+            </tr>
+            <tr>
+              <td><div class="step-num">6</div></td>
+              <td><span class="file-name" style="color:#1a7f37;">doc_profiler.py</span></td>
+              <td><span class="file-desc">Pre-run document intelligence · section detection · article type confirmation · always runs protocol engine</span></td>
+              <td>
+                <div class="day-grid">
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-active-green"></div><div class="day-cell day-active-green"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><div class="step-num">7</div></td>
+              <td><span class="file-name" style="color:#1a7f37;">agent_state.py</span></td>
+              <td><span class="file-desc">Persisted knowledge · rule_library.json reader · knowledge version · suppressed rules list</span></td>
+              <td>
+                <div class="day-grid">
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-active-green"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><div class="step-num">8</div></td>
+              <td><span class="file-name" style="color:#1a7f37;">agent_loop.py</span></td>
+              <td><span class="file-desc">Observe → Plan → Act → Reflect · wraps all engines · QC_AGENT_MODE env var toggle</span></td>
+              <td>
+                <div class="day-grid">
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td></td>
+              <td colspan="3" style="font-size:0.68rem;color:#57606a;padding:4px 12px;">⬆ Steps 8–10 span both remaining days of Week 2</td>
+            </tr>
+            <tr>
+              <td><div class="step-num">9</div></td>
+              <td><span class="file-name" style="color:#0969da;">run_master_engine.py</span></td>
+              <td><span class="file-desc">Refactored to use AgentLoop · fallback to deterministic mode if agent layer fails</span></td>
+              <td>
+                <div class="day-grid" style="gap:1px">
+                  <div class="day-cell" style="background:#e3f2fd;border:1px dashed #90caf9;"></div><div class="day-cell" style="background:#e3f2fd;border:1px dashed #90caf9;"></div>
+                  <div class="day-cell" style="background:#e3f2fd;border:1px dashed #90caf9;"></div><div class="day-cell" style="background:#e3f2fd;border:1px dashed #90caf9;"></div><div class="day-cell" style="background:#e3f2fd;border:1px dashed #90caf9;"></div>
+                  <div class="day-cell" style="background:#e3f2fd;border:1px dashed #90caf9;"></div><div class="day-cell" style="background:#e3f2fd;border:1px dashed #90caf9;"></div><div class="day-cell" style="background:#e3f2fd;border:1px dashed #90caf9;"></div>
+                  <div class="day-cell day-active-blue"></div><div class="day-cell day-active-blue"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><div class="step-num">10</div></td>
+              <td><span class="file-name" style="color:#bc4c00;">Central Sync Layer</span></td>
+              <td><span class="file-desc">Push telemetry to central DB · pull rule updates on startup · all editors in sync · real-time</span></td>
+              <td>
+                <div class="day-grid" style="gap:1px">
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-empty"></div><div class="day-cell day-empty"></div><div class="day-cell day-empty"></div>
+                  <div class="day-cell day-active-orange"></div><div class="day-cell day-active-orange"></div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:16px;padding:12px 16px;background:#f0fdf4;border:1px solid #86efac;border-radius:6px;font-size:0.75rem;">
+        <strong style="color:#14532d;">✓ Day 14 Deliverable:</strong> The system runs identically to today for every editor. In the background — every decision is logged, Claude verifies ambiguous cases, confidence scores are live, and the first final-doc comparisons can begin generating learning signal immediately.
+      </div>
+    </div>
+  </div>
+
+</div><!-- end .page -->
+
+<footer>
+  JoVE QC Engine — Agentic Architecture Brief · Generated March 27, 2026 · For internal team use
+</footer>
+
+</body>
+</html>
