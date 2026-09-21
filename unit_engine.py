@@ -44,12 +44,10 @@ CANONICAL_UNITS: Dict[str, str] = {
     "um": "µm",
     "µm": "µm",
 
-    # Concentration symbols (minimal normalization; avoid heavy semantics)
-    "m": "M",
-    "mm": "mM",
-    "um": "µM",
-    "µm": "µM",
-    "nm": "nM",
+    # Concentration symbols are handled case-sensitively in canonicalize_unit().
+    # They must NOT live in this lowercase-keyed dict: "mm"/"nm"/"µm" keys here
+    # silently overwrote the length entries above, turning every millimetre
+    # into millimolar (mm -> mM), nm -> nM, µm -> µM, and m -> M.
 
     # Time
     "hr": "h",
@@ -308,8 +306,22 @@ def is_chemical_dot_token(token: str) -> bool:
     return looks_like_formula(left) and looks_like_formula(right_stripped)
 
 
+# Case-sensitive fixes where lowercasing would destroy meaning
+# (lowercase m = metre-based length, uppercase M = molar concentration).
+CASE_SENSITIVE_UNITS = {
+    "um": "µm",   # micrometre typed with u
+    "uM": "µM",   # micromolar typed with u
+}
+
+
 def canonicalize_unit(u: str) -> str:
     u = normalize_unicode(u or "")
+    # Already a valid unit exactly as written -> leave it alone.
+    # This is what keeps mm (millimetre) and mM (millimolar) distinct.
+    if u in VALID_UNIT_WHITELIST:
+        return u
+    if u in CASE_SENSITIVE_UNITS:
+        return CASE_SENSITIVE_UNITS[u]
     return CANONICAL_UNITS.get(u.lower(), u)
 
 
